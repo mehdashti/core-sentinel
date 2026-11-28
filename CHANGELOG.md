@@ -3,6 +3,17 @@
 All notable changes to Core Sentinel. Releases with their bundles are on
 [GitHub](https://github.com/mehdashti/core-sentinel/releases).
 
+## Unreleased
+
+- **The swap alert ("Memory is running out") needs memory to be short now:**
+  swap on disk above the threshold and tasks waiting for memory (memory
+  pressure "some" at 5 % or more over 10 seconds), or, where the kernel gives
+  no pressure readings, under a tenth of memory available. Swap alone no
+  longer raises it: pages moved to swap stay there until touched, long after
+  memory is free again, so the alert used to stay on for hours on a machine
+  with half its memory available. It ends when the waiting stops (under
+  2.5 %), even with the swap still full.
+
 ## 0.2.0 (2026-11-11)
 
 - **Recent alerts** in the menu: the last 20 alerts with when each began and

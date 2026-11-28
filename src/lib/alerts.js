@@ -11,6 +11,8 @@ export const TEMP_HYSTERESIS = 5; // °C below the limit before a heat alert end
 export const TEMP_HOLD = 5; // s above the limit before it counts (ignores spikes)
 export const PRESSURE_HOLD = 10; // s for the 10-second pressure averages
 export const SPIN_CONFIRM = 10; // s a fan must spin without a break to count as connected
+export const SWAP_STALL_PERCENT = 5; // memory "some" pressure (10 s average) that means memory is short now
+export const SWAP_LOW_AVAILABLE = 0.1; // with no pressure readings: available memory under this share is short
 
 const MiB = 1024 * 1024;
 
@@ -91,13 +93,23 @@ export function buildChecks(snapshot, {overrides, knownFans, settings, labelOf})
 
     const diskSwap = snapshot.memory?.diskSwap;
     if (settings.alertSwap && diskSwap) {
+        // Pages moved to swap stay there until something touches them again, long after memory is free once more,
+        // so how much was swapped says little about now. The alert needs the spill and memory being short now:
+        // tasks waiting for memory (pressure "some"), or, where the kernel gives no pressure readings, little
+        // memory available.
         const limit = settings.swapAlertMiB * MiB;
+        const memSome = snapshot.pressure?.memory?.some;
+        const {total = 0, available = 0} = snapshot.memory;
+        const short = memSome ? memSome.avg10 >= SWAP_STALL_PERCENT : total > 0 && available < total * SWAP_LOW_AVAILABLE;
+        const ample = memSome
+            ? memSome.avg10 < SWAP_STALL_PERCENT / 2
+            : total > 0 && available >= total * SWAP_LOW_AVAILABLE * 1.5;
         checks.push({
             key: 'swap',
             type: 'swap',
-            bad: diskSwap.used >= limit,
-            recovered: diskSwap.used < limit / 2,
-            hold: 0,
+            bad: diskSwap.used >= limit && short,
+            recovered: diskSwap.used < limit / 2 || ample,
+            hold: memSome ? PRESSURE_HOLD : 0,
             params: {used: diskSwap.used},
         });
     }

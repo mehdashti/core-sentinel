@@ -117,7 +117,7 @@ export default class CoreSentinelPreferences extends ExtensionPreferences {
         await this._filesystemRows(page, settings);
 
         const memory = group(page, _('Memory'));
-        memory.add(boundSwitchRow(settings, 'alert-swap', _('Alert when memory spills into swap on disk')));
+        memory.add(boundSwitchRow(settings, 'alert-swap', _('Alert when memory runs short and spills into swap on disk')));
         memory.add(boundSpinRow(settings, 'swap-alert-mib', _('Swap threshold'),
             _('Swap on disk (MiB) that triggers the alert'), 64, 1048576, 64));
         memory.add(boundSwitchRow(settings, 'alert-thrash', _('Alert when the system thrashes')));
