@@ -58,7 +58,7 @@
     </key>
     <key name="alert-swap" type="b">
       <default>true</default>
-      <summary>Alert when memory spills into swap on disk</summary>
+      <summary>Alert when memory runs short and spills into swap on disk</summary>
     </key>
     <key name="swap-alert-mib" type="u">
       <default>1024</default>

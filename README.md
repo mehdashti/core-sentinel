@@ -48,8 +48,8 @@ of its alerts is on; a click opens the group's details below it.
   - a fan slower than a minimum you set;
   - a sensor at its temperature limit (the hardware's own limit by default);
   - a filesystem almost full (each filesystem can be left out, for one that is
-    meant to stay nearly full, such as a small EFI partition); memory spilling
-    into swap on disk; thrashing;
+    meant to stay nearly full, such as a small EFI partition); memory running
+    short with some of it in swap on disk; thrashing;
   - optionally, CPU saturation and I/O bottlenecks.
 - **Keeps watching while the screen is locked.** A fan that stops while you are
   away still raises its alarm, shown on the lock screen, and an alert that is

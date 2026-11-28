@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Core Sentinel\n"
 "Report-Msgid-Bugs-To: https://github.com/mehdashti/core-sentinel/issues\n"
-"POT-Creation-Date: 2026-11-11 09:58+0300\n"
+"POT-Creation-Date: 2026-11-28 17:52+0300\n"
 "PO-Revision-Date: 2026-10-03 12:10+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -135,8 +135,8 @@ msgid "Memory"
 msgstr "حافظه"
 
 #: src/prefs.js:120
-msgid "Alert when memory spills into swap on disk"
-msgstr "هشدار وقتی حافظه به swap روی دیسک سرریز کند"
+msgid "Alert when memory runs short and spills into swap on disk"
+msgstr "هشدار وقتی حافظه کم بیاید و به swap روی دیسک سرریز کند"
 
 #: src/prefs.js:121
 msgid "Swap threshold"

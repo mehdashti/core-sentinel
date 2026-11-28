@@ -245,7 +245,8 @@ const ALERT_SETTINGS = {
     alertThrash: true, thrashPercent: 10, cpuPressurePercent: 0, ioPressurePercent: 0,
 };
 
-function snapshot({fans = [], temps = [], filesystems = [], diskSwapUsed = null, memFull = null} = {}) {
+function snapshot({fans = [], temps = [], filesystems = [], diskSwapUsed = null, memFull = null, memSome = null,
+    available = 32 * GiB} = {}) {
     const channels = [];
     const values = new Map();
     for (const f of fans) {
@@ -259,8 +260,10 @@ function snapshot({fans = [], temps = [], filesystems = [], diskSwapUsed = null,
     return {
         chips: [{key: 'chip', category: 'board', asleep: false, channels, values}],
         storage: {filesystems},
-        memory: diskSwapUsed === null ? null : {diskSwap: {size: 16 * GiB, used: diskSwapUsed}},
-        pressure: memFull === null ? null : {memory: {some: {avg10: memFull}, full: {avg10: memFull}}},
+        memory: diskSwapUsed === null ? null
+            : {total: 64 * GiB, available, diskSwap: {size: 16 * GiB, used: diskSwapUsed}},
+        pressure: memFull === null && memSome === null ? null
+            : {memory: {some: {avg10: memSome ?? memFull}, full: {avg10: memFull ?? 0}}},
     };
 }
 
@@ -392,11 +395,41 @@ test('a filesystem meant to stay nearly full can be left out', () => {
 
 test('swap on disk and thrashing', () => {
     const engine = new AlertEngine();
-    const swap = checksFor(snapshot({diskSwapUsed: 2 * GiB})).checks;
-    eq(engine.update(swap, 0).raised.map(a => a.type), ['swap']);
+    const swap = checksFor(snapshot({diskSwapUsed: 2 * GiB, memSome: 20})).checks;
+    eq(engine.update(swap, 0).raised.length, 0, 'swap needs 10 s of waiting for memory:');
+    eq(engine.update(swap, 10).raised.map(a => a.type), ['swap']);
     const thrash = checksFor(snapshot({memFull: 30})).checks;
     eq(engine.update(thrash, 1).raised.length, 0, 'thrash needs 10 s:');
     eq(engine.update(thrash, 11).raised.map(a => a.type), ['thrash']);
+});
+
+test('swap on disk alone is not an alert: what was swapped stays there after memory is free again', () => {
+    const engine = new AlertEngine();
+    // 12 GiB in swap on disk, half of memory available, nothing waiting for memory.
+    const calm = checksFor(snapshot({diskSwapUsed: 12 * GiB, memSome: 0})).checks;
+    eq(engine.update(calm, 0).raised.length, 0);
+    eq(engine.update(calm, 60).raised.length, 0);
+});
+
+test('swap alert: raised while tasks wait for memory, over once they stop though the swap stays full', () => {
+    const engine = new AlertEngine();
+    const short = checksFor(snapshot({diskSwapUsed: 12 * GiB, memSome: 14})).checks;
+    engine.update(short, 0);
+    eq(engine.update(short, 10).raised.map(a => a.type), ['swap']);
+    const easing = checksFor(snapshot({diskSwapUsed: 12 * GiB, memSome: 3})).checks;
+    eq(engine.update(easing, 20).cleared.length, 0, 'between the thresholds it stays on:');
+    const over = checksFor(snapshot({diskSwapUsed: 12 * GiB, memSome: 1})).checks;
+    eq(engine.update(over, 30).cleared.map(a => a.type), ['swap']);
+});
+
+test('swap alert without pressure readings: little memory available', () => {
+    const engine = new AlertEngine();
+    const plenty = checksFor(snapshot({diskSwapUsed: 2 * GiB, available: 20 * GiB})).checks;
+    eq(engine.update(plenty, 0).raised.length, 0);
+    const scarce = checksFor(snapshot({diskSwapUsed: 2 * GiB, available: 4 * GiB})).checks;
+    eq(engine.update(scarce, 1).raised.map(a => a.type), ['swap'], 'no pressure readings, no hold:');
+    const back = checksFor(snapshot({diskSwapUsed: 2 * GiB, available: 10 * GiB})).checks;
+    eq(engine.update(back, 2).cleared.map(a => a.type), ['swap']);
 });
 
 test('switched-off rules produce no checks', () => {
