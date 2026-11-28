@@ -3,7 +3,7 @@
 All notable changes to Core Sentinel. Releases with their bundles are on
 [GitHub](https://github.com/mehdashti/core-sentinel/releases).
 
-## Unreleased
+## 0.2.1 (2026-11-28)
 
 - **The swap alert ("Memory is running out") needs memory to be short now:**
   swap on disk above the threshold and tasks waiting for memory (memory
