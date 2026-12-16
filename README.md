@@ -80,14 +80,15 @@ of its alerts is on; a click opens the group's details below it.
 
 ## Install
 
-From extensions.gnome.org (in review), from a
-[release](https://github.com/mehdashti/core-sentinel/releases):
+Download `core-sentinel@mehdashti.github.io.shell-extension.zip` from the
+[latest release](https://github.com/mehdashti/core-sentinel/releases/latest)
+and install it:
 
 ```sh
 gnome-extensions install --force core-sentinel@mehdashti.github.io.shell-extension.zip
 ```
 
-or from source:
+or build it from source:
 
 ```sh
 git clone https://github.com/mehdashti/core-sentinel.git
@@ -95,7 +96,15 @@ cd core-sentinel
 make install
 ```
 
-Then log out and back in (Wayland) and enable *Core Sentinel* in the Extensions app.
+Then log out and back in (GNOME Shell on Wayland loads a new extension only at
+login) and switch *Core Sentinel* on in the Extensions app, or:
+
+```sh
+gnome-extensions enable core-sentinel@mehdashti.github.io
+```
+
+To update, install a newer release the same way and log in again. What changed
+in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it measures
 
@@ -164,6 +173,22 @@ The container test on your machine, as CI runs it (Docker):
 docker run --rm -v "$PWD:/src" -w /src quay.io/fedora/fedora:rawhide bash -c \
     'tests/shell/container.sh && runuser -u tester -- env XDG_SESSION_ID=c1 tools/shell-test.sh out'
 ```
+
+### A new GNOME version
+
+GNOME Shell refuses an extension whose `shell-version` does not list the
+running major version. To add one:
+
+1. Add it to `shell-version` in `src/metadata.json` and in
+   `tests/shell/harness@core-sentinel.test/metadata.json`, and to
+   Requirements above.
+2. Run `make lint test` and `tools/shell-test.sh` (in English and with
+   `fa_IR.UTF-8`) on that GNOME Shell, or the rawhide CI run while rawhide has
+   it. A failure can come from the test harness rather than the extension: the
+   harness uses more shell internals (virtual input, the hot corner, window
+   placement, the startup animation).
+3. On a running desktop the change shows only after logging out and back in:
+   GNOME Shell reads `metadata.json` once, at login.
 
 ### Releases
 
